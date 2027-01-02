@@ -1,0 +1,5 @@
+INFO server started on 127.0.0.1
+WARN slow query 450ms
+ERROR connection refused
+INFO request completed
+DEBUG ignored trace line

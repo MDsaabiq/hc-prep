@@ -1,0 +1,6 @@
+ERROR deadlock detected
+WARN disk usage 85%
+
+INFO backup finished
+WARN retry attempt 2
+ERROR timeout waiting for lock

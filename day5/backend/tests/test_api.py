@@ -1,40 +1,39 @@
 from fastapi.testclient import TestClient
-from main import app
 
-client = TestClient(app)
+from main import create_app
 
 
-def login_headers(username: str, password: str) -> dict[str, str]:
+def _login_headers(client: TestClient, username: str, password: str) -> dict[str, str]:
     res = client.post("/login", json={"username": username, "password": password})
     assert res.status_code == 200
-    token = res.json()["token"]
-    return {"Authorization": f"Bearer {token}"}
+    return {"Authorization": f"Bearer {res.json()['token']}"}
 
 
-def test_user_can_create_and_list_own_orders_only():
-    alice_headers = login_headers("alice", "alice123")
-    bob_headers = login_headers("bob", "bob123")
+def test_same_api_contract_for_both_adapters(storage_adapter):
+    client = TestClient(create_app(storage=storage_adapter))
+    alice = _login_headers(client, "alice", "alice123")
+    bob = _login_headers(client, "bob", "bob123")
 
-    create_res = client.post(
-        "/orders",
-        json={"item": "Keyboard", "amount": 49.99},
-        headers=alice_headers,
+    created = client.post(
+        "/orders", json={"item": "SSD Drive", "amount": 120.5}, headers=alice
     )
-    assert create_res.status_code == 201
-    assert create_res.json()["item"] == "Keyboard"
+    assert created.status_code == 201
+    body = created.json()
+    assert body["owner"] == "alice"
+    assert body["customer_id"] == 991
+    assert body["item"] == "SSD Drive"
+    assert body["amount"] == 120.5
 
-    alice_orders = client.get("/orders", headers=alice_headers).json()
-    bob_orders = client.get("/orders", headers=bob_headers).json()
-
-    assert any(o["item"] == "Keyboard" for o in alice_orders)
-    assert all(o["item"] != "Keyboard" for o in bob_orders)
-
-
-def test_rejects_blank_item_and_negative_amount():
-    headers = login_headers("alice", "alice123")
-    assert client.post("/orders", json={"item": "   ", "amount": 10}, headers=headers).status_code == 422
-    assert client.post("/orders", json={"item": "Mouse", "amount": -5}, headers=headers).status_code == 422
+    alice_orders = client.get("/orders", headers=alice).json()
+    bob_orders = client.get("/orders", headers=bob).json()
+    assert len(alice_orders) == 1
+    assert bob_orders == []
 
 
-def test_rejects_missing_token():
+def test_api_rejects_bad_input_and_missing_auth(storage_adapter):
+    client = TestClient(create_app(storage=storage_adapter))
+    alice = _login_headers(client, "alice", "alice123")
+
+    assert client.post("/orders", json={"item": "   ", "amount": 10}, headers=alice).status_code == 422
+    assert client.post("/orders", json={"item": "Mouse", "amount": -5}, headers=alice).status_code == 422
     assert client.get("/orders").status_code == 401

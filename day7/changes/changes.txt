@@ -1,0 +1,9 @@
+BEGIN 742
+table public.orders: INSERT: id[bigint]:200001 customer_id[integer]:991 status[text]:'open' amount[numeric]:50.00
+COMMIT 742
+BEGIN 743
+table public.orders: UPDATE: id[bigint]:200001 customer_id[integer]:991 status[text]:'paid' amount[numeric]:50.00
+COMMIT 743
+BEGIN 744
+table public.orders: DELETE: id[bigint]:200001
+COMMIT 744
